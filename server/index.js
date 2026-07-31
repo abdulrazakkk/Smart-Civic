@@ -3,7 +3,7 @@ import cors from "cors";
 import { GoogleGenAI } from "@google/genai";
 
 const app = express();
-const PORT = 3001;
+const PORT = process.env.PORT || 3001;
 
 app.use(cors());
 app.use(express.json());
@@ -54,11 +54,27 @@ Drainage, Traffic, Public Safety, Pollution, Other.
       contents: prompt,
     });
 
-    const text = response.text;
+    const text = response.text
+      .replace(/```json/g, "")
+      .replace(/```/g, "")
+      .trim();
+
+    let analysis;
+
+    try {
+      analysis = JSON.parse(text);
+    } catch {
+      analysis = {
+        category: "Other",
+        priority: "Medium",
+        summary: text,
+        recommendedAction: "Review the reported civic issue.",
+      };
+    }
 
     res.json({
       success: true,
-      analysis: text,
+      analysis,
     });
   } catch (error) {
     console.error("Gemma error:", error);
